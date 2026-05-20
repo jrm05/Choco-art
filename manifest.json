@@ -1,0 +1,17 @@
+{
+  "name": "Caja Choco-art MALY",
+  "short_name": "Caja Choco-art",
+  "description": "Aplicación de facturación para Choco-art MALY",
+  "start_url": "./Plantilla_factura.html",
+  "display": "standalone",
+  "background_color": "#ff8fab",
+  "theme_color": "#ff8fab",
+  "icons": [
+    {
+      "src": "logo.jpg",
+      "sizes": "192x192 512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Caja - Choco-art MALY</title>
+    <!-- Enlace al Manifest para que sea instalable como App en Android -->
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:ital,wght@1,700&display=swap');
+
+        :root {
+            --primary-color: #ff8fab;
+            --primary-light: #fb6f92;
+            --secondary-color: #5c3a21; /* Chocolate */
+            --bg-color: #fff0f3;
+            --text-color: #333;
+            --border-color: #ffc2d1;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            color: var(--text-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .invoice-container {
+            background-color: white;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .invoice-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 8px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .logo {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(255, 143, 171, 0.3);
+            border: 3px solid var(--primary-light);
+            margin-bottom: 5px;
+        }
+
+        .company-info h1 {
+            font-family: 'Playfair Display', serif;
+            color: var(--secondary-color);
+            margin: 0 0 5px 0;
+            font-size: 26px;
+        }
+
+        .company-info p {
+            margin: 2px 0;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .invoice-details {
+            width: 100%;
+            margin-top: 10px;
+            background: var(--bg-color);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .detail-row label {
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+
+        .detail-row input {
+            border: none;
+            border-bottom: 1px dashed var(--border-color);
+            text-align: right;
+            font-family: inherit;
+            color: var(--text-color);
+            width: 50%;
+            outline: none;
+            background: transparent;
+        }
+
+        .customer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--secondary-color);
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            display: block;
+        }
+
+        .input-group input {
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: inherit;
+            outline: none;
+            font-size: 14px;
+            width: 100%;
+            background: #fafafa;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        th:first-child { border-top-left-radius: 8px; }
+        th:last-child { border-top-right-radius: 8px; text-align: right; }
+
+        td {
+            padding: 6px 2px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        select, td input {
+            width: 100%;
+            border: 1px solid #ddd;
+            padding: 6px;
+            font-family: inherit;
+            background: white;
+            outline: none;
+            font-size: 13px;
+            border-radius: 4px;
+        }
+        
+        td:last-child {
+            text-align: right;
+            font-weight: 600;
+            min-width: 60px;
+            padding-right: 5px;
+        }
+
+        .qty-input, .price-input { text-align: center; }
+        
+        .manual-desc { display: none; margin-top: 4px; }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+
+        button {
+            border: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex: 1;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        
+        button:active { transform: scale(0.98); }
+
+        .btn-share { background-color: #25D366; color: white; }
+        .btn-drive { background-color: #4285F4; color: white; display: none; } /* Oculto hasta que se configure el Client ID */
+        .btn-clear { background-color: #f1f3f5; color: #333; }
+        .btn-add { background-color: var(--primary-light); color: white; width: 100%; margin-bottom:15px; }
+
+        .btn-delete {
+            background-color: #ff4d4d; color: white;
+            padding: 4px; font-size: 10px;
+            border-radius: 4px; min-width: 24px; box-shadow: none;
+        }
+
+        .summary-box {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+            align-items: center;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid var(--border-color);
+            padding-top: 10px;
+            margin-top: 5px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--secondary-color);
+        }
+
+        .footer {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+
+        .signature-section { margin: 0 auto 15px auto; width: 200px; }
+        .signature-canvas-container {
+            border-bottom: 2px solid var(--secondary-color);
+            margin-bottom: 5px; height: 80px; position: relative;
+            background: #fdfdfd; border-radius: 4px 4px 0 0;
+        }
+
+        #signatureCanvas { width: 100%; height: 100%; cursor: crosshair; }
+
+        .clear-sig {
+            position: absolute; top: -20px; right: 0; font-size: 10px;
+            color: #ff4d4d; cursor: pointer; background: none; border: none;
+            padding: 0; min-width: auto; box-shadow: none;
+        }
+
+        .notes-section { font-size: 11px; color: #666; margin-bottom: 5px; }
+
+        /* Google Login Section */
+        #google-auth-container {
+            width: 100%; max-width: 600px; padding: 10px; background: #e8f0fe; 
+            border-radius: 8px; margin-bottom: 10px; text-align: center;
+            border: 1px solid #c2d6ff;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        #google-auth-status { font-size: 12px; color: #4285F4; font-weight: 600; }
+
+        /* Screenshot modes */
+        .capturing input, .capturing select {
+            border: none !important;
+            background: transparent !important;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            padding-left: 0;
+            color: black;
+        }
+        .capturing select { pointer-events: none; }
+        
+        .capturing .action-buttons, .capturing .btn-add,
+        .capturing .btn-delete, .capturing .clear-sig,
+        .capturing th:first-child, .capturing td:first-child,
+        .capturing #google-auth-container {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Panel de Google Drive -->
+    <div id="google-auth-container">
+        <span id="google-auth-status">Inicia sesión para guardar automáticamente en Google Drive</span>
+        <div id="g_id_onload"
+             data-client_id="TU_CLIENT_ID_AQUI" 
+             data-context="signin"
+             data-ux_mode="popup"
+             data-callback="handleCredentialResponse"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="rectangular"
+             data-theme="outline"
+             data-text="signin_with"
+             data-size="large"
+             data-logo_alignment="left">
+        </div>
+    </div>
+
+    <!-- Botones Principales -->
+    <div class="action-buttons" style="width: 100%; max-width: 600px; background: white; padding: 10px; border-radius: 8px; margin-bottom: 10px; position: sticky; top: 0; z-index: 100;">
+        <button class="btn-share" onclick="shareInvoice()">📲 Compartir</button>
+        <button class="btn-drive" id="btnSaveDrive" onclick="saveToDrive()">☁️ Guardar en Drive</button>
+        <button class="btn-clear" onclick="resetVenta()">🔄 Nueva</button>
+    </div>
+
+    <div class="invoice-container" id="invoice">
+        <header>
+            <img src="logo.jpg" alt="Logo Choco-art MALY" class="logo" onerror="this.src='https://ui-avatars.com/api/?name=Choco-art+MALY&background=ff8fab&color=fff&size=120'">
+            <div class="company-info">
+                <h1>Choco-art MALY</h1>
+                <p>Postres Artesanales & Más</p>
+                <p>Celular: (829)775-0776 | @chocoartmaly</p>
+            </div>
+            
+            <div class="invoice-details">
+                <div class="detail-row">
+                    <label>No. Venta:</label>
+                    <input type="text" id="invoiceNumber" value="0001">
+                </div>
+                <div class="detail-row">
+                    <label>Fecha:</label>
+                    <input type="date" id="invoiceDate">
+                </div>
+            </div>
+        </header>
+
+        <div class="customer-section">
+            <div class="input-group">
+                <label>Cliente (Nombre)</label>
+                <input type="text" id="clientName" placeholder="¿A quién le vendemos?">
+            </div>
+            <div class="input-group">
+                <label>Teléfono o Dirección (Opcional)</label>
+                <input type="text" id="clientContact" placeholder="Contacto / Envío">
+            </div>
+        </div>
+
+        <table id="itemsTable">
+            <thead>
+                <tr>
+                    <th style="width: 5%;"></th>
+                    <th style="width: 45%;">Producto</th>
+                    <th style="width: 15%; text-align: center;">Cant.</th>
+                    <th style="width: 15%; text-align: center;">Prec.</th>
+                    <th style="width: 20%;">Total</th>
+                </tr>
+            </thead>
+            <tbody id="itemsBody">
+                <!-- Rows will be added here -->
+            </tbody>
+        </table>
+        
+        <button class="btn-add" onclick="addRow()">+ Añadir otro producto</button>
+
+        <div class="summary-box">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span id="subtotal">RD$ 0.00</span>
+            </div>
+            <div class="summary-row">
+                <span>ITBIS (<input type="number" id="taxRateInput" value="0" min="0" max="100" style="width: 35px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px; margin: 0 2px;" oninput="calculate()">%):</span>
+                <span id="tax">RD$ 0.00</span>
+            </div>
+            <div class="summary-row total">
+                <span>Total a Pagar:</span>
+                <span id="grandTotal">RD$ 0.00</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="signature-section">
+                <div class="signature-canvas-container">
+                    <button class="clear-sig" onclick="clearSignature()">[Borrar]</button>
+                    <canvas id="signatureCanvas"></canvas>
+                </div>
+                <p style="margin: 0; font-weight: 600; color: var(--secondary-color); font-size: 14px;">Gracias por tu compra</p>
+            </div>
+
+            <div class="notes-section">
+                <p style="margin:2px;">¡Disfruta tu producto de Choco-art MALY! 🎉</p>
+                <p style="margin:2px;">Pagos: Efectivo / Transferencia.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de PWA y UI Básica -->
+    <script>
+        // Registrar el Service Worker para hacerla instalable
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    console.log('App lista para instalarse (Service Worker registrado).');
+                });
+            });
+        }
+
+        const menuPostres = [
+            { nombre: "Brownie de Chocolate", precio: 150 },
+            { nombre: "Porción Tres Leches", precio: 250 },
+            { nombre: "Trufas (Unidad)", precio: 50 },
+            { nombre: "Galletas Chocochips", precio: 60 },
+            { nombre: "Bizcocho Vainilla (1 lb)", precio: 1200 }
+        ];
+
+        // Crear datalist dinámicamente para las sugerencias
+        const datalist = document.createElement('datalist');
+        datalist.id = "productos-lista";
+        datalist.innerHTML = menuPostres.map(p => `<option value="${p.nombre}" data-precio="${p.precio}"></option>`).join('');
+        document.body.appendChild(datalist);
+
+        function getNextInvoiceNumber() {
+            let lastNumber = localStorage.getItem('lastInvoiceNumber');
+            if (!lastNumber) lastNumber = 0;
+            const nextNumber = parseInt(lastNumber) + 1;
+            return nextNumber.toString().padStart(4, '0');
+        }
+
+        document.getElementById('invoiceDate').valueAsDate = new Date();
+        document.getElementById('invoiceNumber').value = getNextInvoiceNumber();
+        
+        // Si el usuario cambia el número a mano, actualizamos la secuencia
+        document.getElementById('invoiceNumber').addEventListener('change', (e) => {
+            const val = parseInt(e.target.value);
+            if (!isNaN(val)) {
+                localStorage.setItem('lastInvoiceNumber', val - 1);
+                e.target.value = val.toString().padStart(4, '0');
+            }
+        });
+
+        const formatter = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', minimumFractionDigits: 2 });
+        const tbody = document.getElementById('itemsBody');
+        
+        function createRow() {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><button class="btn-delete" onclick="removeRow(this)">X</button></td>
+                <td>
+                    <input type="text" list="productos-lista" placeholder="Escribe el producto..." class="desc-input" style="width: 100%; border: 1px solid #ddd; padding: 6px; border-radius: 4px; font-family: inherit; font-size: 13px;" oninput="handleProductSelection(this)">
+                </td>
+                <td><input type="number" min="1" value="1" class="qty-input" oninput="calculate()"></td>
+                <td><input type="number" min="0" value="0.00" step="0.01" class="price-input" oninput="calculate()"></td>
+                <td class="row-total">RD$ 0.00</td>
+            `;
+            return tr;
+        }
+
+        function handleProductSelection(inputElement) {
+            const row = inputElement.closest('tr');
+            const priceInput = row.querySelector('.price-input');
+            const options = document.getElementById('productos-lista').options;
+            
+            for(let i=0; i<options.length; i++) {
+                if(options[i].value === inputElement.value) {
+                    priceInput.value = options[i].getAttribute('data-precio');
+                    calculate();
+                    return;
+                }
+            }
+        }
+
+        function addRow() { tbody.appendChild(createRow()); calculate(); }
+        function removeRow(btn) { btn.closest('tr').remove(); calculate(); }
+
+        function calculate() {
+            let subtotal = 0;
+            tbody.querySelectorAll('tr').forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const price = parseFloat(row.querySelector('.price-input').value) || 0;
+                const total = qty * price;
+                row.querySelector('.row-total').textContent = formatter.format(total);
+                subtotal += total;
+            });
+
+            const taxRateInput = parseFloat(document.getElementById('taxRateInput').value) || 0;
+            const tax = subtotal * (taxRateInput / 100);
+            const grandTotal = subtotal + tax;
+
+            document.getElementById('subtotal').textContent = formatter.format(subtotal);
+            document.getElementById('tax').textContent = formatter.format(tax);
+            document.getElementById('grandTotal').textContent = formatter.format(grandTotal);
+        }
+
+        addRow();
+
+        function resetVenta() {
+            if(confirm("¿Seguro que quieres borrar todo para empezar una nueva venta?")) {
+                let lastNumber = localStorage.getItem('lastInvoiceNumber') || 0;
+                localStorage.setItem('lastInvoiceNumber', parseInt(lastNumber) + 1);
+                
+                document.getElementById('clientName').value = "";
+                document.getElementById('clientContact').value = "";
+                document.getElementById('invoiceNumber').value = getNextInvoiceNumber();
+                document.getElementById('invoiceDate').valueAsDate = new Date();
+                tbody.innerHTML = ""; addRow(); clearSignature();
+            }
+        }
+
+        // --- Canvas Signature ---
+        const canvas = document.getElementById('signatureCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+            ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+        }
+        window.addEventListener('resize', resizeCanvas); setTimeout(resizeCanvas, 100);
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+        function startDrawing(e) { isDrawing = true; const c = getCoordinates(e); ctx.beginPath(); ctx.moveTo(c.x, c.y); if(e.cancelable) e.preventDefault(); }
+        function draw(e) { if (!isDrawing) return; const c = getCoordinates(e); ctx.lineTo(c.x, c.y); ctx.stroke(); if(e.cancelable) e.preventDefault(); }
+        function stopDrawing() { isDrawing = false; }
+        canvas.addEventListener('mousedown', startDrawing); canvas.addEventListener('mousemove', draw); canvas.addEventListener('mouseup', stopDrawing); canvas.addEventListener('mouseout', stopDrawing);
+        canvas.addEventListener('touchstart', startDrawing, {passive: false}); canvas.addEventListener('touchmove', draw, {passive: false}); canvas.addEventListener('touchend', stopDrawing);
+        function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+        // --- Capture & Share Logic ---
+        async function generateImageBlob() {
+            const invoiceElement = document.getElementById('invoice');
+            invoiceElement.classList.add('capturing');
+            const selects = invoiceElement.querySelectorAll('select');
+            const originalSelectStyles = [];
+            selects.forEach(s => {
+                originalSelectStyles.push({el: s, background: s.style.background, border: s.style.border});
+                s.style.background = 'transparent'; s.style.border = 'none';
+            });
+            try {
+                const canvas = await html2canvas(invoiceElement, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            } finally {
+                invoiceElement.classList.remove('capturing');
+                originalSelectStyles.forEach(item => { item.el.style.background = item.background; item.el.style.border = item.border; });
+            }
+        }
+
+        async function shareInvoice() {
+            try {
+                const blob = await generateImageBlob();
+                const file = new File([blob], `Factura_${document.getElementById('invoiceNumber').value}.png`, { type: 'image/png' });
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ title: 'Choco-art MALY', text: 'Aquí tienes tu factura 🧁', files: [file] });
+                } else {
+                    downloadImage(blob);
+                }
+            } catch (error) { alert('Hubo un error. Descargando...'); downloadImage(null); }
+        }
+
+        async function downloadImage(blobData) {
+            const blob = blobData || await generateImageBlob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `Factura_${document.getElementById('invoiceNumber').value}.png`;
+            link.href = url; link.click(); URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // LÓGICA DE GOOGLE DRIVE (OAUTH 2.0)
+        // ==========================================
+        let accessToken = null;
+
+        // Esta función es llamada automáticamente por Google cuando inicias sesión
+        function handleCredentialResponse(response) {
+            // El token ID de Google no nos sirve directamente para Drive, necesitamos un Access Token.
+            // Para mantenerlo simple usando Google Identity Services (GIS), inicializaremos un Token Client.
+        }
+
+        // Inicializar el cliente de Google Drive
+        let tokenClient;
+        window.onload = function () {
+            // Reemplaza "TU_CLIENT_ID_AQUI" con tu Client ID real de Google Cloud.
+            const CLIENT_ID = document.getElementById('g_id_onload').getAttribute('data-client_id');
+            
+            if(CLIENT_ID && CLIENT_ID !== "TU_CLIENT_ID_AQUI") {
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: CLIENT_ID,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    callback: (tokenResponse) => {
+                        if (tokenResponse && tokenResponse.access_token) {
+                            accessToken = tokenResponse.access_token;
+                            document.getElementById('google-auth-status').innerText = "✅ Conectado a Google Drive";
+                            document.querySelector('.g_id_signin').style.display = 'none';
+                            document.getElementById('btnSaveDrive').style.display = 'block';
+                            uploadToDrive(); // Si acabamos de pedir permiso, subimos de una vez
+                        }
+                    },
+                });
+            }
+        };
+
+        async function saveToDrive() {
+            const CLIENT_ID = document.getElementById('g_id_onload').getAttribute('data-client_id');
+            if(CLIENT_ID === "TU_CLIENT_ID_AQUI") {
+                alert("Primero debes configurar tu CLIENT ID de Google Cloud como te indicó el desarrollador.");
+                return;
+            }
+
+            if (!accessToken) {
+                // Si no tenemos token, pedimos permiso (esto abre un popup de Google)
+                tokenClient.requestAccessToken();
+            } else {
+                // Si ya tenemos token, subimos el archivo directamente
+                uploadToDrive();
+            }
+        }
+
+        async function uploadToDrive() {
+            try {
+                const btn = document.getElementById('btnSaveDrive');
+                btn.innerText = "⏳ Subiendo...";
+                btn.disabled = true;
+
+                const blob = await generateImageBlob();
+                const invoiceNumber = document.getElementById('invoiceNumber').value;
+                const fileName = `Factura_${invoiceNumber}_Choco-art_MALY.png`;
+
+                const metadata = {
+                    'name': fileName,
+                    'mimeType': 'image/png'
+                };
+
+                const form = new FormData();
+                form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+                form.append('file', blob);
+
+                const response = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                    method: 'POST',
+                    headers: new Headers({ 'Authorization': 'Bearer ' + accessToken }),
+                    body: form
+                });
+
+                if (response.ok) {
+                    alert(`✅ ¡Factura #${invoiceNumber} guardada exitosamente en tu Google Drive!`);
+                } else {
+                    alert("Error al subir a Google Drive. Por favor, vuelve a iniciar sesión.");
+                    accessToken = null; // Borrar token si falló
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión al subir el archivo.");
+            } finally {
+                const btn = document.getElementById('btnSaveDrive');
+                btn.innerText = "☁️ Guardar en Drive";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
